@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>電子系 Excel 資料前處理基礎教學簡報</title>
+  <style>
+    :root {
+      --excel-green: #217346;
+      --excel-dark: #185abd;
+      --navy: #1f4e78;
+      --bg-dark: #1e293b;
+      --card-bg: #ffffff;
+      --text-main: #1e293b;
+      --text-muted: #475569;
+      --accent: #0ea5e9;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Microsoft JhengHei", "PingFang TC", sans-serif;
+      background: var(--bg-dark);
+      color: var(--text-main);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    /* Top Progress Bar */
+    .progress-bar {
+      height: 4px;
+      background: #334155;
+      width: 100%;
+    }
+    .progress-fill {
+      height: 100%;
+      background: #22c55e;
+      width: 12.5%;
+      transition: width 0.3s ease;
+    }
+    /* Stage */
+    .stage {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      position: relative;
+    }
+    .slide {
+      display: none;
+      width: 100%;
+      max-width: 1120px;
+      aspect-ratio: 16 / 9;
+      background: var(--card-bg);
+      border-radius: 12px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      padding: 40px 50px;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow-y: auto;
+      animation: fadeIn 0.28s ease;
+    }
+    .slide.active { display: flex; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Cover Slide */
+    .slide.cover {
+      background: linear-gradient(135deg, #1f4e78 0%, #217346 100%);
+      color: #ffffff;
+      justify-content: center;
+      text-align: center;
+    }
+    .slide.cover h1 { font-size: 2.6rem; margin-bottom: 16px; line-height: 1.3; }
+    .slide.cover p.subtitle { font-size: 1.3rem; opacity: 0.92; margin-bottom: 36px; }
+    .cover-meta {
+      display: inline-block;
+      background: rgba(255,255,255,0.14);
+      padding: 16px 28px;
+      border-radius: 10px;
+      font-size: 1rem;
+      line-height: 1.8;
+    }
+    /* Slide Header */
+    .slide-header {
+      border-bottom: 3px solid var(--excel-green);
+      padding-bottom: 10px;
+      margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+    .slide-header h2 { color: var(--navy); font-size: 1.65rem; }
+    .slide-tag {
+      background: #e2e8f0;
+      color: #334155;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: bold;
+    }
+    /* Content Layouts */
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      align-items: center;
+      flex: 1;
+    }
+    .img-box {
+      text-align: center;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .img-box img {
+      max-width: 100%;
+      max-height: 360px;
+      border-radius: 4px;
+      object-fit: contain;
+    }
+    .img-caption {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+    ul.clean-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    ul.clean-list li {
+      background: #f1f5f9;
+      padding: 10px 14px;
+      border-left: 4px solid var(--excel-green);
+      border-radius: 4px;
+      font-size: 0.98rem;
+      line-height: 1.45;
+    }
+    .grid-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      flex: 1;
+      align-content: center;
+    }
+    .card {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-top: 4px solid var(--navy);
+      border-radius: 8px;
+      padding: 14px;
+    }
+    .card h3 { color: var(--navy); font-size: 1.05rem; margin-bottom: 6px; }
+    .card p { font-size: 0.9rem; color: var(--text-muted); line-height: 1.4; }
+    /* Interactive Formula Lab */
+    .formula-lab {
+      background: #f0fdf4;
+      border: 1px solid #86efac;
+      border-radius: 8px;
+      padding: 14px;
+      margin-top: 10px;
+    }
+    .formula-lab h4 { color: var(--excel-green); margin-bottom: 8px; }
+    .lab-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    .lab-btns button {
+      background: var(--excel-green);
+      color: #fff;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .lab-btns button:hover { background: #166534; }
+    .lab-output {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      padding: 8px 12px;
+      border-radius: 4px;
+      font-family: Consolas, monospace;
+      font-size: 0.92rem;
+    }
+    /* Bottom Controls */
+    .controls {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 10px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .controls button {
+      background: #334155;
+      color: #fff;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.92rem;
+    }
+    .controls button:hover:not(:disabled) { background: var(--excel-green); }
+    .controls button:disabled { opacity: 0.4; cursor: not-allowed; }
+    .slide-nav-dots { display: flex; gap: 6px; }
+    .dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: #475569; cursor: pointer;
+    }
+    .dot.active { background: #22c55e; transform: scale(1.2); }
+    code {
+      background: #e2e8f0;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: Consolas, monospace;
+      color: #be123c;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+  <div class="stage">
+    <!-- Slide 1: Cover -->
+    <section class="slide cover active">
+      <h1>電子工程學系<br>MS Excel 資料前處理基礎教學</h1>
+      <p class="subtitle">從實驗室量測數據清理到基礎資料分析的必備實戰指南</p>
+      <div class="cover-meta">
+        <div>適用對象：電子系大一／大二初學者</div>
+        <div>示範工具：Microsoft Excel ｜ 隨附 30 筆示範檔 &amp; 300 筆練習檔</div>
+        <div>操作提示：使用鍵盤左右方向鍵 (← / →) 或下方按鈕切換投影片</div>
+      </div>
+    </section>
+
+    <!-- Slide 2: Chapter 1 -->
+    <section class="slide">
+      <div class="slide-header">
+        <h2>第 1 章：認識 Microsoft Excel 操作介面</h2>
+        <span class="slide-tag">Chapter 1</span>
+      </div>
+      <div class="two-col">
+        <div class="img-box">
+          <img src="screenshots/fig1_excel_ui.png" alt="Excel 操作介面" />
+          <div class="img-caption">圖 1-1：Excel 核心操作介面標註</div>
+        </div>
+        <ul class="clean-list">
+          <li><strong>① 快速存取工具列：</strong>儲存與復原 (<code>Ctrl+Z</code>)，資料清理必備救命鍵。</li>
+          <li><strong>② 功能區 (Ribbon)：</strong>核心指令集中在「常用」與「資料」索引標籤。</li>
+          <li><strong>③ 名稱方塊：</strong>顯示目前儲存格座標（如 <code>C2</code>），可快速選取範圍。</li>
+          <li><strong>④ 資料編輯列 (Formula Bar)：</strong>檢視真實內容與輸入函數公式。</li>
+          <li><strong>⑤ 工作表與狀態列：</strong>務必保留「原始資料」工作表，複製後再清理。</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Slide 3: Chapter 2 -->
+    <section class="slide">
+      <div class="slide-header">
+        <h2>第 2 章：資料前處理的基本常識 (Garbage In, Garbage Out)</h2>
+        <span class="slide-tag">Chapter 2</span>
+      </div>
+      <div class="grid-cards">
+        <div class="card">
+          <h3>1. 重複值 (Duplicates)</h3>
+          <p>同一筆量測被重複記錄，導致平均值與總數膨脹。</p>
+        </div>
+        <div class="card">
+          <h3>2. 多餘空白</h3>
+          <p>儲存格前後多出空白鍵（如 <code>"電阻 "</code>），造成分類統計錯誤。</p>
+        </div>
+        <div class="card">
+          <h3>3. 格式與大小寫不一</h3>
+          <p>日期混用 <code>/</code> 與 <code>-</code>，或型號混用 <code>r-10k</code> 與 <code>R-10K</code>。</p>
+        </div>
+        <div class="card">
+          <h3>4. 數值與單位混雜</h3>
+          <p>輸入 <code>"10.05 kΩ"</code> 會被當成文字，無法直接計算。</p>
+        </div>
+        <div class="card">
+          <h3>5. 遺漏值 (Missing)</h3>
+          <p>漏填空白或輸入 <code>N/A</code>，導致公式出現錯誤。</p>
+        </div>
+        <div class="card">
+          <h3>6. 異常值 (Outliers)</h3>
+          <p>違反物理常識的數據，例如負電阻 <code>-4.65</code> 或室溫 <code>999°C</code>。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 4: Chapter 3 (Part 1) -->
+    <section class="slide">
+      <div class="slide-header">
+        <h2>第 3 章：30 筆元件量測資料實戰 — 認識髒資料與去重</h2>
+        <span class="slide-tag">Chapter 3-1</span>
+      </div>
+      <div class="two-col">
+        <div class="img-box">
+          <img src="screenshots/fig2_dirty_data_30.png" alt="30 筆髒資料" />
+          <div class="img-caption">圖 3-1：30 筆元件量測資料常見問題</div>
+        </div>
+        <div class="img-box">
+          <img src="screenshots/fig3_remove_duplicates.png" alt="移除重複項" />
+          <div class="img-caption">圖 3-2：點選「資料」→「移除重複項」去除 M006 重複列</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 5: Chapter 3 (Part 2) + Interactive Lab -->
+    <section class="slide">
+      <div class="slide-header">
+        <h2>第 3 章：函數清理與異常值偵測（互動模擬）</h2>
+        <span class="slide-tag">Chapter 3-2</span>
+      </div>
+      <div class="two-col">
+        <div class="img-box">
+          <img src="screenshots/fig4_trim_substitute.png" alt="TRIM與SUBSTITUTE" />
+          <div class="img-caption">圖 3-3：TRIM() 與 SUBSTITUTE() 清理空白與單位</div>
+        </div>
+        <div class="img-box">
+          <img src="screenshots/fig5_conditional_formatting.png" alt="條件式格式設定" />
+          <div class="img-caption">圖 3-4：條件式格式設定自動標示負值與 999°C</div>
+        </div>
+      </div>
+      <div class="formula-lab">
+        <h4>⚡ 互動式 Excel 函數模擬器（點擊按鈕查看清理效果）</h4>
+        <div class="lab-btns">
+          <button onclick="runLab('trim')">=TRIM("  電阻 ") 去空白</button>
+          <button onclick="runLab('upper')">=UPPER("r-10k") 轉大寫</button>
+          <button onclick="runLab('sub')">=VALUE(SUBSTITUTE("10.05 kΩ","kΩ","")) 轉純數值</button>
+          <button onclick="runLab('iferr')">=IFERROR(VALUE("N/A"), "") 處理遺漏值</button>
+        </div>
+        <div class="lab-output" id="labOutput">請點擊上方按鈕測試 Excel 清理函數...</div>
+      </div>
+    </section>
+
+    <!-- Slide 6: Chapter 4 (Part 1) -->
+    <section class="slide">
+      <div class="slide-header">
+        <h2>第 4 章：300 筆感測器與電路測試案例練習</h2>
+        <span class="slide-tag">Chapter 4-1</span>
+      </div>
+      <div class="two-col">
+        <ul class="clean-list">
+          <li><strong>練習檔案：</strong><code>電子系專題實驗室感測器與電路測試資料_300筆練習.xlsx</code></li>
+          <li><strong>任務 1：</strong>移除 5 筆重複測試紀錄，保留 300 筆唯一資料。</li>
+          <li><strong>任務 2：</strong>清理「感測器類型」空白並將型號統一為大寫。</li>
+          <li><strong>任務 3：</strong>統一「測試日期」為 <code>YYYY/MM/DD</code> 格式。</li>
+          <li><strong>任務 4：</strong>將混用的 <code>mA</code> 與 <code>A</code> 全部換算為 <code>mA</code> 純數值。</li>
+          <li><strong>任務 5：</strong>排除 <code>-999</code> 與 <code>N/A</code> 後計算各組平均誤差率。</li>
+        </ul>
+        <div class="img-box">
+          <img src="screenshots/fig6_clean_data_300_summary.png" alt="300 筆資料對比" />
+          <div class="img-caption">圖 4-1：300 筆資料前處理前後品質對比</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 7: Chapter 4 (Part 2) -->
+    <section class="slide">
+      <div class="slide-header">
+        <h2>第 4 章：300 筆案例參考解題 SOP</h2>
+        <span class="slide-tag">Chapter 4-2</span>
+      </div>
+      <ul class="clean-list">
+        <li><strong>步驟 1 (去重)：</strong>複製工作表後，選取 <code>A1:J306</code> →「資料」→「移除重複項」。</li>
+        <li><strong>步驟 2 (文字)：</strong>輔助欄輸入 <code>=TRIM(C2)</code> 與 <code>=UPPER(D2)</code>，再「選擇性貼上 → 值」。</li>
+        <li><strong>步驟 3 (電流單位換算為 mA)：</strong><br>
+          <code>=IF(ISNUMBER(FIND("mA",F2)), VALUE(SUBSTITUTE(F2,"mA","")), IF(ISNUMBER(FIND("A",F2)), VALUE(SUBSTITUTE(F2,"A",""))*1000, VALUE(F2)))</code></li>
+        <li><strong>步驟 4 (排除異常)：</strong>使用「篩選」取消勾選 <code>N/A</code>、<code>(空白)</code> 與 <code>-999</code>。</li>
+        <li><strong>步驟 5 (分組統計)：</strong><code>=AVERAGEIFS(H2:H301, I2:I301, "A組", G2:G301, "&lt;&gt;-999", G2:G301, "&lt;&gt;N/A")</code></li>
+      </ul>
+    </section>
+
+    <!-- Slide 8: Chapter 5 -->
+    <section class="slide">
+      <div class="slide-header">
+        <h2>第 5 章：參考資料與學習建議</h2>
+        <span class="slide-tag">Chapter 5</span>
+      </div>
+      <ul class="clean-list">
+        <li><strong>1. Microsoft Support (2026)：</strong>Excel 文字函數 (<code>TRIM</code>, <code>SUBSTITUTE</code>, <code>UPPER</code>) 與邏輯函數 (<code>IF</code>, <code>IFERROR</code>) 官方說明文件。</li>
+        <li><strong>2. Microsoft Support (2026)：</strong>在 Excel 中尋找並移除重複項、資料剖析精靈操作指南。</li>
+        <li><strong>3. Wickham, H. (2014)：</strong><em>Tidy Data</em>. Journal of Statistical Software, 59(10), 1-23.</li>
+        <li><strong>4. IEEE Instrumentation &amp; Measurement Society：</strong>電子量測實驗數據記錄與誤差分析基礎規範。</li>
+      </ul>
+    </section>
+  </div>
+
+  <div class="controls">
+    <div>
+      <button id="prevBtn" onclick="changeSlide(-1)">← 上一頁</button>
+      <button id="nextBtn" onclick="changeSlide(1)">下一頁 →</button>
+    </div>
+    <div class="slide-nav-dots" id="dotsContainer"></div>
+    <div>
+      <span id="slideCounter" style="margin-right: 12px; font-size: 0.9rem;">1 / 8</span>
+      <button onclick="toggleFullscreen()">⛶ 全螢幕</button>
+    </div>
+  </div>
+
+  <script>
+    const slides = document.querySelectorAll('.slide');
+    const total = slides.length;
+    let current = 0;
+
+    const dotsContainer = document.getElementById('dotsContainer');
+    for (let i = 0; i < total; i++) {
+      const d = document.createElement('div');
+      d.className = 'dot' + (i === 0 ? ' active' : '');
+      d.onclick = () => goToSlide(i);
+      dotsContainer.appendChild(d);
+    }
+
+    function updateUI() {
+      slides.forEach((s, idx) => s.classList.toggle('active', idx === current));
+      document.querySelectorAll('.dot').forEach((d, idx) => d.classList.toggle('active', idx === current));
+      document.getElementById('slideCounter').textContent = `${current + 1} / ${total}`;
+      document.getElementById('progressFill').style.width = `${((current + 1) / total) * 100}%`;
+      document.getElementById('prevBtn').disabled = current === 0;
+      document.getElementById('nextBtn').disabled = current === total - 1;
+    }
+
+    function changeSlide(dir) {
+      const next = current + dir;
+      if (next >= 0 && next < total) {
+        current = next;
+        updateUI();
+      }
+    }
+
+    function goToSlide(idx) {
+      current = idx;
+      updateUI();
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ') changeSlide(1);
+      if (e.key === 'ArrowLeft') changeSlide(-1);
+    });
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen();
+      } else {
+        document.exitFullscreen();
+      }
+    }
+
+    function runLab(type) {
+      const out = document.getElementById('labOutput');
+      if (type === 'trim') out.textContent = '結果："電阻"  (已移除前後多餘空白，可正確進行分類統計)';
+      if (type === 'upper') out.textContent = '結果："R-10K" (已統一為大寫，與其他型號一致)';
+      if (type === 'sub') out.textContent = '結果：10.05   (已移除 "kΩ" 並轉為純數值，可進行 AVERAGE 運算)';
+      if (type === 'iferr') out.textContent = '結果："" (空白) (已攔截 #VALUE! 錯誤，避免統計報表崩潰)';
+    }
+
+    updateUI();
+  </script>
+</body>
+</html>
